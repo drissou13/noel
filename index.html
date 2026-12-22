@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>drissou13 · Noël</title>
+<link href="https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{--nuit:#0f2147;--sapin:#12633f;--houx:#c92a3a;--or:#ffcc4d;--neige:#f4f8ff}
+*{box-sizing:border-box;margin:0}
+body{background:linear-gradient(var(--nuit),#23478a) fixed;color:var(--neige);font:16px/1.6 Nunito,sans-serif;text-align:center}
+h1,h2{font-family:"Mountains of Christmas",cursive;line-height:1.1}
+h1{font-size:clamp(3rem,13vw,7rem);color:var(--or);overflow-wrap:anywhere}
+h2{font-size:2.4rem;margin:56px 0 16px}
+canvas{position:fixed;inset:0;pointer-events:none;z-index:9}
+#intro{position:fixed;inset:0;z-index:5;background:var(--nuit);display:grid;place-content:center;gap:24px;padding:20px;transition:opacity .8s,visibility .8s}
+#intro.parti{opacity:0;visibility:hidden}
+button{font:700 1.1rem Nunito,sans-serif;background:var(--houx);color:#fff;border:3px solid var(--or);border-radius:40px;padding:14px 28px;cursor:pointer}
+.cadeau{font-size:6rem;animation:secoue 1.6s infinite}
+@keyframes secoue{0%,70%,100%{transform:rotate(0)}75%,85%{transform:rotate(-9deg)}80%,90%{transform:rotate(9deg)}}
+main{max-width:960px;margin:auto;padding:48px 16px}
+#sapin{display:flex;flex-direction:column;align-items:center;margin-top:24px}
+.etoile{font-size:3rem;color:var(--or);line-height:1}
+.etage{display:flex;justify-content:center;gap:10px;background:var(--sapin);padding:8px 24px;border-radius:40px 40px 8px 8px;margin-top:-2px;max-width:100%;flex-wrap:wrap}
+.boule{width:32px;height:32px;border-radius:50%;border:0;padding:0;background:var(--c);box-shadow:inset -6px -6px 0 #0003;animation:scintille 2s infinite alternate}
+.boule:hover,.boule:focus{transform:scale(1.3)}
+@keyframes scintille{to{filter:brightness(1.4)}}
+.tronc{width:44px;height:48px;background:#7a4a24}
+#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:28px 18px;text-align:left}
+article{position:relative;background:var(--neige);color:var(--nuit);border-radius:10px;padding:22px 16px 16px 36px;border-left:18px solid var(--houx);scroll-margin:30px;overflow-wrap:anywhere}
+article:nth-child(even){border-color:var(--sapin)}
+article::before{content:"🎀";position:absolute;top:-18px;left:-24px;font-size:2rem}
+article.vise{outline:5px solid var(--or)}
+article a{display:inline-block;margin:8px 14px 0 0;color:var(--houx);font-weight:700}
+footer{padding:32px}
+a{color:var(--or)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}canvas{display:none}}
+</style>
+</head>
+<body>
+<canvas id="neige"></canvas>
+
+<div id="intro">
+  <div class="cadeau">🎁</div>
+  <h1>Joyeux Noël</h1>
+  <p>drissou13 a déposé ses projets sous le sapin.</p>
+  <button id="ouvrir">Ouvrir le cadeau</button>
+</div>
+
+<main>
+  <h1>drissou13</h1>
+  <p>Mon taff, emballé pour Noël. Clique sur une boule pour trouver un projet.</p>
+  <div id="sapin"></div>
+  <h2>Mes projets</h2>
+  <p id="etat">Le Père Noël charge la hotte…</p>
+  <div id="liste"></div>
+</main>
+<footer><a href="https://github.com/drissou13">github.com/drissou13</a></footer>
+
+<script>
+const GITHUB_USER = 'drissou13';
+const $ = id => document.getElementById(id);
+const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt) e.textContent = txt; return e; };
+
+$('ouvrir').onclick = () => $('intro').classList.add('parti');
+
+function sapin(cartes) {
+  const s = $('sapin'), coul = ['#c92a3a','#ffcc4d','#4da6ff','#e879f9','#fff'];
+  s.replaceChildren(el('div','etoile','★'));
+  let i = 0;
+  for (let rang = 2; i < cartes.length; rang++) {
+    const etage = el('div','etage');
+    etage.style.width = Math.min(rang * 56 + 24, 600) + 'px';
+    for (let j = 0; j < rang && i < cartes.length; j++, i++) {
+      const b = el('button','boule'), c = cartes[i];
+      b.style.setProperty('--c', coul[i % 5]);
+      b.title = c.dataset.nom;
+      b.setAttribute('aria-label', c.dataset.nom);
+      b.onclick = () => {
+        document.querySelector('.vise')?.classList.remove('vise');
+        c.classList.add('vise');
+        c.scrollIntoView({behavior:'smooth', block:'center'});
+      };
+      etage.append(b);
+    }
+    s.append(etage);
+  }
+  s.append(el('div','tronc'));
+}
+
+function lien(carte, texte, url) {
+  const a = el('a','',texte); a.href = url; a.target = '_blank'; a.rel = 'noopener';
+  carte.append(a);
+}
+
+async function charger() {
+  try {
+    const r = await fetch(`https://api.github.com/users/${GITHUB_USER}/repos?per_page=100&sort=updated`);
+    if (!r.ok) throw new Error(r.status);
+    const repos = (await r.json()).filter(p => !p.fork);
+    const cartes = repos.map(p => {
+      const c = el('article'); c.dataset.nom = p.name;
+      c.append(el('h3','',p.name), el('p','',p.description || 'Un cadeau surprise.'), el('small','',p.language || ''), el('br'));
+      lien(c, 'Voir le code', p.html_url);
+      const demo = p.homepage || (p.has_pages ? `https://${GITHUB_USER}.github.io/${p.name}/` : '');
+      if (/^https?:\/\//.test(demo)) lien(c, 'Voir le site', demo);
+      return c;
+    });
+    $('liste').replaceChildren(...cartes);
+    $('etat').textContent = cartes.length ? `${cartes.length} cadeaux sous le sapin` : 'Aucun projet public pour le moment.';
+    sapin(cartes);
+  } catch (e) {
+    $('etat').textContent = 'GitHub ne répond pas (limite de requêtes possible). Recharge la page plus tard ou utilise le lien en bas.';
+  }
+}
+charger();
+
+const cv = $('neige'), x = cv.getContext('2d');
+const taille = () => { cv.width = innerWidth; cv.height = innerHeight; };
+addEventListener('resize', taille); taille();
+const flocons = Array.from({length:90}, () => ({x:Math.random(), y:Math.random(), r:Math.random()*2.5+1}));
+(function tombe(t = 0) {
+  x.clearRect(0, 0, cv.width, cv.height);
+  x.fillStyle = '#fffc';
+  for (const f of flocons) {
+    f.y = (f.y + f.r * .0005) % 1;
+    x.beginPath();
+    x.arc(f.x * cv.width + Math.sin(t / 900 + f.r * 9) * 12, f.y * cv.height, f.r, 0, 7);
+    x.fill();
+  }
+  requestAnimationFrame(tombe);
+})();
+</script>
+</body>
+</html>
